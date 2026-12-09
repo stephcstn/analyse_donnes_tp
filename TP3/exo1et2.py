@@ -96,7 +96,7 @@ plt.plot(epochs, loss, 'bo', label='Training loss')
 plt.plot(epochs, val_loss, 'b', label='Validation Loss')
 plt.title('Losses - Autoencodeur 1 couche')
 plt.legend()
-plt.savefig('fig1_loss_simple.png')
+plt.show()
 
 
 # --- 2.3 Analyse des résultats de l'autoencodage avec le modèle appris ---
@@ -115,7 +115,7 @@ for i in range(n):
     ax.get_xaxis().set_visible(False)
     ax.get_yaxis().set_visible(False)
 plt.suptitle("Représentation dans l'espace latent (32 coefficients)")
-plt.savefig('fig2_espace_latent.png')
+plt.show()
 
 print(f"Proportion de zéros dans l'espace latent : {np.mean(encoded_imgs == 0):.2%}")
 
@@ -135,7 +135,7 @@ for i in range(n):
     plt.gray()
     ax.get_xaxis().set_visible(False)
     ax.get_yaxis().set_visible(False)
-plt.savefig('fig3_reconstruction_simple.png')
+plt.show()
 
 # 4. Calcul des métriques MSE et SSIM sur tout l'ensemble de test
 mse_scores = []
@@ -162,7 +162,7 @@ plt.subplot(1, 2, 2)
 plt.boxplot(ssim_scores)
 plt.title('Distribution du SSIM (1 couche)')
 
-plt.savefig('fig4_boxplots_simple.png')
+plt.show()
 
 
 # --- 2.4 Paramétrage (Influence de la taille du code et des époques) ---
@@ -204,14 +204,14 @@ plt.title("Influence de la taille du code et des époques sur la Validation Loss
 plt.xlabel("Époques")
 plt.ylabel("Validation Loss")
 plt.legend()
-plt.savefig('fig5_parametrage_loss.png')
+plt.show()
 
 # Comparaison des SSIM par boîtes à moustaches selon la taille du code
 plt.figure(figsize=(8, 5))
-plt.boxplot([resultats_ssim[tc] for tc in tailles_code], labels=[f"Code={tc}" for tc in tailles_code])
+plt.boxplot([resultats_ssim[tc] for tc in tailles_code], tick_labels=[f"Code={tc}" for tc in tailles_code])
 plt.title("Distribution du SSIM selon la taille de l'espace latent")
 plt.ylabel("SSIM")
-plt.savefig('fig6_parametrage_ssim.png')
+plt.show()
 
 
 # ==============================================================================
@@ -262,7 +262,7 @@ plt.plot(epochs, loss, 'bo', label='Training loss')
 plt.plot(epochs, val_loss, 'b', label='Validation Loss')
 plt.title('Losses - Autoencodeur profond')
 plt.legend()
-plt.savefig('fig7_loss_profond.png')
+plt.show()
 
 
 # --- 3.3 Analyse des résultats de l'autoencodage avec le modèle appris ---
@@ -287,7 +287,7 @@ for i in range(n):
     plt.gray()
     ax.get_xaxis().set_visible(False)
     ax.get_yaxis().set_visible(False)
-plt.savefig('fig8_reconstruction_profond.png')
+plt.show()
 
 # 2. Calcul des métriques MSE et SSIM
 mse_scores = []
@@ -314,10 +314,4 @@ plt.subplot(1, 2, 2)
 plt.boxplot(ssim_scores)
 plt.title('Distribution du SSIM (Profond)')
 
-plt.savefig('fig9_boxplots_profond.png')
-
-
-# ==============================================================================
-# AFFICHAGE DE TOUTES LES FIGURES EN UNE SEULE FOIS
-# ==============================================================================
 plt.show()
