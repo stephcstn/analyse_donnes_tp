@@ -3,6 +3,8 @@ from keras import layers
 import numpy as np
 import tensorflow as tf
 import matplotlib.pyplot as plt
+from skimage.metrics import structural_similarity as ssim
+from sklearn.metrics import mean_squared_error as mse
 
 # Chargement du jeu de données
 (x_train, y_train), (x_test, y_test) = tf.keras.datasets.fashion_mnist.load_data()
@@ -78,4 +80,113 @@ plt.plot(epochs, loss, 'bo', label='Training loss')
 plt.plot(epochs, val_loss, 'b', label='Validation Loss')
 plt.title('Losses')
 plt.legend()
+plt.show()
+
+# 1. Encodage puis décodage des images de test
+encoded_imgs = encoder.predict(x_test)
+decoded_imgs = decoder.predict(encoded_imgs)
+
+# 2. Visualisation des codes dans l'espace latent (vérification de la parcimonie)
+n = 5
+plt.figure(figsize=(20, 2))
+for i in range(n):
+    ax = plt.subplot(1, n, i + 1)
+    # Affichage du vecteur de 32 valeurs sous forme de grille 8x4 (ou 1x32)
+    plt.imshow(encoded_imgs[i].reshape(8, 4), cmap='gray')
+    ax.get_xaxis().set_visible(False)
+    ax.get_yaxis().set_visible(False)
+plt.suptitle("Représentation dans l'espace latent (32 coefficients)")
+plt.show()
+
+print(f"Proportion de zéros dans l'espace latent : {np.mean(encoded_imgs == 0):.2%}")
+
+# 3. Visualisation des images originales vs images décodées
+plt.figure(figsize=(20, 4))
+for i in range(n):
+    # Images originales
+    ax = plt.subplot(2, n, i + 1)
+    plt.imshow(x_test[i].reshape(28, 28))
+    plt.gray()
+    ax.get_xaxis().set_visible(False)
+    ax.get_yaxis().set_visible(False)
+
+    # Images décodées
+    ax = plt.subplot(2, n, i + 1 + n)
+    plt.imshow(decoded_imgs[i].reshape(28, 28))
+    plt.gray()
+    ax.get_xaxis().set_visible(False)
+    ax.get_yaxis().set_visible(False)
+plt.show()
+
+# 4. Calcul des métriques MSE et SSIM sur tout l'ensemble de test
+mse_scores = []
+ssim_scores = []
+
+for i in range(len(x_test)):
+    img_orig = x_test[i].reshape(28, 28)
+    img_dec = decoded_imgs[i].reshape(28, 28)
+    
+    mse_scores.append(mse(img_orig, img_dec))
+    ssim_scores.append(ssim(img_orig, img_dec, data_range=1.0))
+
+print(f"MSE moyen  : {np.mean(mse_scores):.4f}")
+print(f"SSIM moyen : {np.mean(ssim_scores):.4f}")
+
+# 5. Analyse par boîtes à moustaches (Boxplots)
+plt.figure(figsize=(10, 4))
+
+plt.subplot(1, 2, 1)
+plt.boxplot(mse_scores)
+plt.title('Distribution du MSE')
+
+plt.subplot(1, 2, 2)
+plt.boxplot(ssim_scores)
+plt.title('Distribution du SSIM')
+
+plt.show()
+
+tailles_code = [8, 16, 32, 64]
+nepochs = 30
+
+resultats_mse = {}
+resultats_ssim = {}
+
+plt.figure(figsize=(12, 5))
+
+for tc in tailles_code:
+    # Construction du modèle pour la taille de code testée
+    input_img = keras.Input(shape=(784,))
+    encoded = layers.Dense(tc, activation='relu')(input_img)
+    decoded = layers.Dense(784, activation='sigmoid')(encoded)
+    ae = keras.Model(input_img, decoded)
+    
+    ae.compile(optimizer='adam', loss='binary_crossentropy')
+    hist = ae.fit(
+        x_train, x_train,
+        epochs=nepochs,
+        batch_size=256,
+        shuffle=True,
+        validation_data=(x_test, x_test),
+        verbose=0
+    )
+    
+    # Courbes de validation loss
+    plt.plot(range(nepochs), hist.history['val_loss'], label=f'Val loss (code={tc})')
+    
+    # Prédiction et calcul des métriques
+    dec_imgs = ae.predict(x_test, verbose=0)
+    resultats_mse[tc] = [mse(x_test[i], dec_imgs[i]) for i in range(len(x_test))]
+    resultats_ssim[tc] = [ssim(x_test[i].reshape(28, 28), dec_imgs[i].reshape(28, 28), data_range=1.0) for i in range(len(x_test))]
+
+plt.title("Influence de la taille du code et des époques sur la Validation Loss")
+plt.xlabel("Époques")
+plt.ylabel("Validation Loss")
+plt.legend()
+plt.show()
+
+# Comparaison des SSIM par boîtes à moustaches selon la taille du code
+plt.figure(figsize=(8, 5))
+plt.boxplot([resultats_ssim[tc] for tc in tailles_code], labels=[f"Code={tc}" for tc in tailles_code])
+plt.title("Distribution du SSIM selon la taille de l'espace latent")
+plt.ylabel("SSIM")
 plt.show()
